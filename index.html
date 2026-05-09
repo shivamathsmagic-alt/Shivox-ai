@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Shivox - Tumhara Intelligent Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: bgShift 15s ease infinite;
+            background-size: 400% 400%;
+        }
+        
+        @keyframes bgShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .chat-container {
+            width: 95%;
+            max-width: 850px;
+            height: 92vh;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.5), 0 0 30px rgba(102, 126, 234, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .chat-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+        
+        .chat-header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .chat-header p {
+            font-size: 14px;
+            opacity: 0.95;
+            position: relative;
+            z-index: 1;
+            margin-top: 4px;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #4ade80;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            scroll-behavior: smooth;
+        }
+        
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 10px;
+        }
+        
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: flex-start;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message.user {
+            justify-content: flex-end;
+        }
+        
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        
+        .bot .message-avatar {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+        
+        .user .message-avatar {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 14px 20px;
+            border-radius: 20px;
+            font-size: 15px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .user .message-content {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-bottom-right-radius: 6px;
+            margin-right: 0;
+            margin-left: auto;
+        }
+        
+        .bot .message-content {
+            background: white;
+            color: #2d3748;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 6px;
+        }
+        
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 6px;
+        }
+        
+        .typing-indicator {
+            display: none;
+            padding: 14px 20px;
+            background: white;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+            align-items: center;
+            gap: 4px;
+            width: fit-content;
+        }
+        
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 1; }
+            30% { transform: translateY(-12px); opacity: 0.5; }
+        }
+        
+        .chat-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 2px solid #e2e8f0;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        #userInput {
+            flex: 1;
+            padding: 14px 24px;
+            border: 2px solid #e2e8f0;
+            border-radius: 30px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+        
+        #userInput:focus {
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        #userInput::placeholder {
+            color: #a0aec0;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        
+        #sendButton, #voiceButton, #clearButton {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 30px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        #sendButton {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        #sendButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        #voiceButton {
+            background: #f8f9fa;
+            color: #667eea;
+            font-size: 20px;
+            padding: 14px 18px;
+        }
+        
+        #voiceButton:hover {
+            background: #edf2f7;
+            transform: scale(1.05);
+        }
+        
+        #clearButton {
+            background: #fff5f5;
+            color: #e53e3e;
+            padding: 14px 18px;
+            font-size: 18px;
+        }
+        
+        #clearButton:hover {
+            background: #fed7d7;
+            transform: scale(1.05);
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            padding: 0 20px 12px;
+            flex-wrap: wrap;
+        }
+        
+        .quick-action-btn {
+            padding: 8px 16px;
+            background: #f0f0ff;
+            border: 1px solid #d0d0ff;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #667eea;
+            white-space: nowrap;
+        }
+        
+        .quick-action-btn:hover {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: transparent;
+            transform: translateY(-1px);
+        }
+        
+        @media (max-width: 768px) {
+            .chat-container {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+            
+            .action-buttons {
+                gap: 4px;
+            }
+            
+            #sendButton, #voiceButton, #clearButton {
+                padding: 12px 16px;
+                font-size: 14px;
+            }
+            
+            .quick-actions {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Header -->
+        <div class="chat-header">
+            <h1>🤖 SHIVOX</h1>
+            <p><span class="status-indicator"></span>Online - Tumhara Intelligent AI Assistant</p>
+        </div>
+        
+        <!-- Messages Area -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-avatar">🤖</div>
+                <div>
+                    <div class="message-content">
+                        <strong>Namaste! 🙏 Main Shivox hoon!</strong><br>
+                        Main tumhara AI assistant hoon jo Gemini AI se powered hai. Mujhe kuch bhi puchho - main Hinglish mein jawab dunga! Kya help chahiye?
+                    </div>
+                    <div class="message-time">Abhi abhi</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Typing Indicator -->
+        <div class="typing-indicator" id="typingIndicator">
+            <span></span><span></span><span></span>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="quick-actions" id="quickActions">
+            <button class="quick-action-btn" onclick="quickAsk('Aaj ka mausam kaisa hai?')">🌤️ Aaj ka Mausam</button>
+            <button class="quick-action-btn" onclick="quickAsk('Ek chutkula sunao')">😂 Jokes</button>
+            <button class="quick-action-btn" onclick="quickAsk('Ek motivational quote batao')">💪 Motivation</button>
+            <button class="quick-action-btn" onclick="quickAsk('Ek interesting fact batao')">🤔 Facts</button>
+            <button class="quick-action-btn" onclick="quickAsk('Coding tips do Python ke liye')">💻 Coding Tips</button>
+        </div>
+        
+        <!-- Input Area -->
+        <div class="chat-input-area">
+            <input 
+                type="text" 
+                id="userInput" 
+                placeholder="Shivox se kuch bhi puchho... 🔥"
+                autocomplete="off"
+            >
+            <div class="action-buttons">
+                <button id="voiceButton" title="Voice Input (Coming Soon)">🎤</button>
+                <button id="clearButton" title="Chat Clear Karo">🗑️</button>
+                <button id="sendButton">Send ➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 🔑 API KEY - Yahan apni Gemini API key daalo
+        const API_KEY = 'YOUR_GEMINI_API_KEY'; // ← YAHAN API KEY DALO
+        
+        // DOM Elements
+        const chatMessages = document.getElementById('chatMessages');
+        const userInput = document.getElementById('userInput');
+        const sendButton = document.getElementById('sendButton');
+        const voiceButton = document.getElementById('voiceButton');
+        const clearButton = document.getElementById('clearButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+        
+        // Chat history for context
+        let chatHistory = [];
+
+        // 🧠 Shivox AI Function - Gemini API Call
+        async function askShivox(userMessage) {
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${API_KEY}`;
+            
+            const systemPrompt = `You are Shivox, a super friendly and intelligent AI assistant. Key characteristics:
+            - Name: Shivox (शिवॉक्स)
+            - Personality: Helpful, friendly, slightly humorous, and very knowledgeable
+            - Language: Primarily respond in Hinglish (Hindi + English mix). Use casual, friendly tone
+            - Style: Use emojis occasionally, keep responses engaging
+            - Remember previous context in conversation
+            - If asked about yourself, say: "Main Shivox hoon, ek AI assistant jo Google Gemini se powered hai! Mujhe Vikas ne banaya hai apne dost ke liye 😊"
+            - Always be respectful and helpful
+            - Current date: ${new Date().toLocaleDateString('hi-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+            
+            Previous conversation context: ${JSON.stringify(chatHistory.slice(-5))}
+            
+            User's message: ${userMessage}
+            
+            Provide a helpful, friendly response in Hinglish:`;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{
+                                text: systemPrompt
+                            }]
+                        }],
+                        generationConfig: {
+                            temperature: 0.9,
+                            topK: 40,
+                            topP: 0.95,
+                            maxOutputTokens: 1024,
+                        },
+                        safetySettings: [
+                            {
+                                category: "HARM_CATEGORY_HARASSMENT",
+                                threshold: "BLOCK_NONE"
+                            },
+                            {
+                                category: "HARM_CATEGORY_HATE_SPEECH",
+                                threshold: "BLOCK_NONE"
+                            },
+                            {
+                                category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                                threshold: "BLOCK_MEDIUM_AND_ABOVE"
+                            }
+                        ]
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+                    return data.candidates[0].content.parts[0].text;
+                } else {
+                    throw new Error('Invalid response from API');
+                }
+            } catch (error) {
+                console.error('Shivox API Error:', error);
+                return "Arey yaar! Kuch technical problem ho gayi. Thodi der baad try karo, ya phir API key check karo! 🔧";
+            }
+        }
+
+        // 💬 Add Message to Chat
+        function addMessage(message, isUser) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = isUser ? '👤' : '🤖';
+            
+            const messageWrapper = document.createElement('div');
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            messageContent.innerHTML = message.replace(/\n/g, '<br>');
+            
+            const messageTime = document.createElement('div');
+            messageTime.className = 'message-time';
+            const now = new Date();
+            messageTime.textContent = now.toLocaleTimeString('hi-IN', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            
+            messageWrapper.appendChild(messageContent);
+            messageWrapper.appendChild(messageTime);
+            
+            if (isUser) {
+                messageDiv.appendChild(messageWrapper);
+                messageDiv.appendChild(avatar);
+            } else {
+                messageDiv.appendChild(avatar);
+                messageDiv.appendChild(messageWrapper);
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Update chat history
+            chatHistory.push({
+                role: isUser ? 'user' : 'assistant',
+                content: message
+            });
+            
+            // Keep only last 20 messages in history
+            if (chatHistory.length > 20) {
+                chatHistory = chatHistory.slice(-20);
+            }
+        }
+
+        // ⌨️ Show/Hide Typing Indicator
+        function showTyping() {
+            typingIndicator.style.display = 'flex';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function hideTyping() {
+            typingIndicator.style.display = 'none';
+        }
+
+        // 🚀 Main Send Function
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+            
+            // Clear input
+            userInput.value = '';
+            
+            // Add user message
+            addMessage(message, true);
+            
+            // Show typing
+            showTyping();
+            
+            // Get Shivox's response
+            const botReply = await askShivox(message);
+            
+            // Hide typing and show response
+            hideTyping();
+            addMessage(botReply, false);
+        }
+
+        // ⚡ Quick Action Handler
+        function quickAsk(question) {
+            userInput.value = question;
+            sendMessage();
+        }
+
+        // 🗑️ Clear Chat
+        function clearChat() {
+            chatMessages.innerHTML = '';
+            chatHistory = [];
+            // Add back initial greeting
+            const greetingDiv = document.createElement('div');
+            greetingDiv.className = 'message bot';
+            greetingDiv.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div>
+                    <div class="message-content">
+                        <strong>Chat clear ho gayi! 🧹</strong><br>
+                        Ab naye sawaal puchho. Main Shivox hoon, tumhari help ke liye hazir!
+                    </div>
+                    <div class="message-time">Abhi abhi</div>
+                </div>
+            `;
+            chatMessages.appendChild(greetingDiv);
+        }
+
+        // 🎤 Voice Input (Placeholder)
+        function voiceInput() {
+            alert('🎤 Voice input feature jald hi aane wali hai! Stay tuned.');
+        }
+
+        // 🔗 Event Listeners
+        sendButton.addEventListener('click', sendMessage);
+        
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        
+        clearButton.addEventListener('click', clearChat);
+        voiceButton.addEventListener('click', voiceInput);
+        
+        // Focus on input when page loads
+        userInput.focus();
+
+        // ⌨️ Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'k') {
+                e.preventDefault();
+                userInput.focus();
+            }
+            if (e.ctrlKey && e.key === 'l') {
+                e.preventDefault();
+                clearChat();
+            }
+        });
+
+        // 📱 Auto-resize textarea (if we switch to textarea in future)
+        console.log('🤖 Shivox AI Assistant Ready!');
+        console.log('Powered by Google Gemini API');
+        console.log('⌨️ Shortcuts: Ctrl+K = Focus Input, Ctrl+L = Clear Chat');
+        console.log('💡 Tip: Type your message and press Enter to send');
+    </script>
+</body>
+</html>
